@@ -142,6 +142,13 @@ fun CinemoApp() {
                         Text("Cinemo settings and account features will be added in a later milestone.", color = Muted)
                     }
                 }
+                Spacer(Modifier.height(20.dp))
+                Text(
+                    "This product uses the TMDB API but is not endorsed or certified by TMDB.",
+                    color = Muted,
+                    fontSize = 9.sp
+                )
+                Spacer(Modifier.height(20.dp))
             }
         }
     }
