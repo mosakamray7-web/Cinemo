@@ -20,6 +20,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
+import com.cinemo.app.data.tmdb.TmdbClient
+import com.cinemo.app.data.tmdb.TmdbMedia
+import com.cinemo.app.data.tmdb.TmdbRepository
 
 private val Ink = Color(0xFF090B16)
 private val Violet = Color(0xFF8B5CF6)
@@ -35,8 +39,42 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun CinemoApp() {
     var selected by remember { mutableStateOf("Home") }
+    var movies by remember { mutableStateOf<List<TmdbMedia>>(emptyList()) }
+    var series by remember { mutableStateOf<List<TmdbMedia>>(emptyList()) }
+    var anime by remember { mutableStateOf<List<TmdbMedia>>(emptyList()) }
+    var categoryItems by remember { mutableStateOf<List<TmdbMedia>>(emptyList()) }
+    var loading by remember { mutableStateOf(false) }
+    var loadError by remember { mutableStateOf<String?>(null) }
+    val repository = remember { TmdbRepository() }
+
+    LaunchedEffect(selected) {
+        if (!TmdbClient.isConfigured()) {
+            loadError = "TMDB token সেট করা হয়নি। TMDB_SETUP.md দেখো।"
+            return@LaunchedEffect
+        }
+        loading = true
+        loadError = null
+        try {
+            when (selected) {
+                "Home" -> {
+                    movies = repository.homeMovies().results
+                    series = repository.homeSeries().results
+                    anime = repository.homeAnime().results
+                }
+                "Movies" -> categoryItems = repository.movies().results
+                "Series" -> categoryItems = repository.series().results
+                "Anime" -> categoryItems = repository.animeSeries().results + repository.animeMovies().results
+            }
+        } catch (error: Exception) {
+            loadError = error.localizedMessage ?: "TMDB থেকে তথ্য আনা যায়নি।"
+        } finally {
+            loading = false
+        }
+    }
+
     val tabs = listOf("Home", "Movies", "Series", "Anime", "Profile")
     val icons = listOf(Icons.Default.Home, Icons.Default.Movie, Icons.Default.Tv, Icons.Default.AutoAwesome, Icons.Default.Person)
+
     MaterialTheme(colorScheme = darkColorScheme(background = Ink, surface = Color(0xFF171A2B), primary = Violet, onBackground = Color.White, onSurface = Color.White)) {
         Scaffold(
             containerColor = Ink,
@@ -48,34 +86,59 @@ fun CinemoApp() {
                             onClick = { selected = tab },
                             icon = { Icon(icons[index], contentDescription = tab) },
                             label = { Text(tab, fontSize = 10.sp) },
-                            colors = NavigationBarItemDefaults.colors(selectedIconColor = Violet, selectedTextColor = Color.White, indicatorColor = Color(0xFF292344), unselectedIconColor = Muted, unselectedTextColor = Muted)
+                            colors = NavigationBarItemDefaults.colors(
+                                selectedIconColor = Violet,
+                                selectedTextColor = Color.White,
+                                indicatorColor = Color(0xFF292344),
+                                unselectedIconColor = Muted,
+                                unselectedTextColor = Muted
+                            )
                         )
                     }
                 }
             }
         ) { padding ->
             Column(Modifier.fillMaxSize().background(Ink).padding(padding).padding(horizontal = 18.dp)) {
-                Row(Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 18.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 18.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     Column {
                         Text("CINEMO", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Black, letterSpacing = 3.sp)
                         Text("YOUR ENTERTAINMENT UNIVERSE", color = Muted, fontSize = 8.sp, letterSpacing = 1.5.sp)
                     }
-                    IconButton(onClick = { selected = "Search" }) { Icon(Icons.Default.Search, contentDescription = "Search", tint = Color.White) }
+                    IconButton(onClick = { selected = "Search" }) {
+                        Icon(Icons.Default.Search, contentDescription = "Search", tint = Color.White)
+                    }
                 }
-                if (selected == "Home") {
-                    Text("Welcome back", color = Muted, fontSize = 13.sp)
-                    Spacer(Modifier.height(12.dp))
-                    FeaturedBanner()
-                    Spacer(Modifier.height(24.dp))
-                    ContentRail("Trending Movies", listOf("The Last Horizon", "Midnight Run", "Beyond Earth", "Silent City"))
-                    ContentRail("Popular Series", listOf("The Hidden Code", "Dark Avenue", "North Star", "The Crowned"))
-                    ContentRail("Popular Anime", listOf("Sky Warriors", "Spirit Realm", "Neon Legends", "Moon Blade"))
-                } else {
-                    Text(selected, color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Bold)
-                    Spacer(Modifier.height(8.dp))
-                    Text("Discover your next favourite.", color = Muted)
-                    Spacer(Modifier.height(20.dp))
-                    ContentRail("Popular in $selected", listOf("Featured title", "New release", "Editor's pick", "Top rated"))
+
+                when (selected) {
+                    "Home" -> {
+                        Text("Welcome back", color = Muted, fontSize = 13.sp)
+                        Spacer(Modifier.height(12.dp))
+                        FeaturedBanner()
+                        Spacer(Modifier.height(24.dp))
+                        if (loading && movies.isEmpty()) CircularProgressIndicator(color = Violet)
+                        loadError?.let { Text(it, color = Color(0xFFFF9A9A), fontSize = 12.sp) }
+                        ContentRail("Trending Movies", movies)
+                        ContentRail("Popular Series", series)
+                        ContentRail("Popular Anime", anime)
+                    }
+                    "Movies", "Series", "Anime" -> {
+                        Text(selected, color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+                        Spacer(Modifier.height(8.dp))
+                        Text("Discover your next favourite.", color = Muted)
+                        Spacer(Modifier.height(12.dp))
+                        if (loading) CircularProgressIndicator(color = Violet)
+                        loadError?.let { Text(it, color = Color(0xFFFF9A9A), fontSize = 12.sp) }
+                        ContentRail("Popular $selected", categoryItems)
+                    }
+                    else -> {
+                        Text(selected, color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+                        Spacer(Modifier.height(8.dp))
+                        Text("Cinemo settings and account features will be added in a later milestone.", color = Muted)
+                    }
                 }
             }
         }
@@ -84,13 +147,21 @@ fun CinemoApp() {
 
 @Composable
 private fun FeaturedBanner() {
-    Box(Modifier.fillMaxWidth().height(205.dp).background(Brush.linearGradient(listOf(Color(0xFF433078), Color(0xFF171A2B), Color(0xFF222B4B))), RoundedCornerShape(24.dp)).padding(20.dp), contentAlignment = Alignment.BottomStart) {
+    Box(
+        Modifier.fillMaxWidth().height(205.dp)
+            .background(Brush.linearGradient(listOf(Color(0xFF433078), Color(0xFF171A2B), Color(0xFF222B4B))), RoundedCornerShape(24.dp))
+            .padding(20.dp),
+        contentAlignment = Alignment.BottomStart
+    ) {
         Column {
             Text("CINEMO ORIGINAL", color = Color(0xFFC4B5FD), fontSize = 10.sp, letterSpacing = 2.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(7.dp))
             Text("Stories that stay\nwith you.", color = Color.White, fontSize = 27.sp, lineHeight = 31.sp, fontWeight = FontWeight.ExtraBold)
             Spacer(Modifier.height(12.dp))
-            Row(Modifier.background(Violet, RoundedCornerShape(30.dp)).clickable { }.padding(horizontal = 16.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                Modifier.background(Violet, RoundedCornerShape(30.dp)).clickable { }.padding(horizontal = 16.dp, vertical = 9.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 Icon(Icons.Default.PlayArrow, contentDescription = null, tint = Color.White)
                 Text("Explore now", color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
             }
@@ -99,7 +170,7 @@ private fun FeaturedBanner() {
 }
 
 @Composable
-private fun ContentRail(title: String, titles: List<String>) {
+private fun ContentRail(title: String, items: List<TmdbMedia>) {
     Column(Modifier.padding(bottom = 20.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Text(title, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
@@ -107,14 +178,23 @@ private fun ContentRail(title: String, titles: List<String>) {
         }
         Spacer(Modifier.height(12.dp))
         LazyRow(horizontalArrangement = Arrangement.spacedBy(11.dp)) {
-            items(titles) { name ->
+            items(items) { media ->
                 Column(Modifier.width(112.dp)) {
-                    Box(Modifier.fillMaxWidth().height(145.dp).background(Brush.linearGradient(listOf(Color(0xFF343957), Color(0xFF1B2035))), RoundedCornerShape(13.dp)), contentAlignment = Alignment.Center) {
-                        Icon(Icons.Default.Movie, contentDescription = null, tint = Color(0xFF777F9F), modifier = Modifier.size(34.dp))
+                    Box(
+                        Modifier.fillMaxWidth().height(145.dp)
+                            .background(Color(0xFF1B2035), RoundedCornerShape(13.dp)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        AsyncImage(
+                            model = media.posterUrl,
+                            contentDescription = media.displayTitle,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                        if (media.posterUrl == null) Icon(Icons.Default.Movie, contentDescription = null, tint = Color(0xFF777F9F))
                     }
                     Spacer(Modifier.height(7.dp))
-                    Text(name, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-                    Text("Featured", color = Muted, fontSize = 9.sp)
+                    Text(media.displayTitle, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                    Text(media.year.ifBlank { " " }, color = Muted, fontSize = 9.sp)
                 }
             }
         }
