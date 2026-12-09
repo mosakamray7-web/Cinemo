@@ -66,4 +66,10 @@ interface TmdbService {
 
     @GET("tv/{id}")
     suspend fun seriesDetails(@Path("id") id: Int): TmdbTvDetails
+
+    @GET("tv/{id}/season/{seasonNumber}")
+    suspend fun seasonEpisodes(
+        @Path("id") id: Int,
+        @Path("seasonNumber") seasonNumber: Int
+    ): TmdbSeasonPage
 }
