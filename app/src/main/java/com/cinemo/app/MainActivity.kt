@@ -14,6 +14,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.foundation.text.KeyboardOptions
+import kotlinx.coroutines.delay
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -45,6 +48,9 @@ fun CinemoApp() {
     var series by remember { mutableStateOf<List<TmdbMedia>>(emptyList()) }
     var anime by remember { mutableStateOf<List<TmdbMedia>>(emptyList()) }
     var categoryItems by remember { mutableStateOf<List<TmdbMedia>>(emptyList()) }
+    var searchQuery by remember { mutableStateOf("") }
+    var searchResults by remember { mutableStateOf<List<TmdbMedia>>(emptyList()) }
+    var searchLoading by remember { mutableStateOf(false) }
     var loading by remember { mutableStateOf(false) }
     var loadError by remember { mutableStateOf<String?>(null) }
     val repository = remember { TmdbRepository() }
@@ -72,6 +78,21 @@ fun CinemoApp() {
         } finally {
             loading = false
         }
+    }
+
+    LaunchedEffect(selected, searchQuery) {
+        if (selected == "Search" && searchQuery.trim().length >= 2 && TmdbClient.isConfigured()) {
+            delay(400)
+            searchLoading = true
+            try {
+                val query = searchQuery.trim()
+                val movieResults = repository.searchMovies(query).results
+                val seriesResults = repository.searchSeries(query).results
+                searchResults = (movieResults + seriesResults).distinctBy { it.id to it.media_type }
+            } catch (error: Exception) {
+                loadError = error.localizedMessage ?: "Search failed."
+            } finally { searchLoading = false }
+        } else if (selected == "Search") { searchResults = emptyList() }
     }
 
     val tabs = listOf("Home", "Movies", "Series", "Anime", "Profile")
@@ -146,10 +167,29 @@ fun CinemoApp() {
                         Spacer(Modifier.height(8.dp))
                         Text("TMDB logo attribution asset will be placed here before public release.", color = Muted, fontSize = 10.sp)
                     }
-                    else -> {
+                    "Search" -> {
                         Text("Search", color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Bold)
-                        Spacer(Modifier.height(8.dp))
-                        Text("Search across Movies, Series and Anime will be added next.", color = Muted)
+                        Spacer(Modifier.height(12.dp))
+                        OutlinedTextField(
+                            value = searchQuery,
+                            onValueChange = { searchQuery = it },
+                            modifier = Modifier.fillMaxWidth(),
+                            placeholder = { Text("Movies or series name…", color = Muted) },
+                            leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedBorderColor = Violet, unfocusedBorderColor = Color(0xFF343A55),
+                                focusedTextColor = Color.White, unfocusedTextColor = Color.White, cursorColor = Violet
+                            ),
+                            shape = RoundedCornerShape(16.dp)
+                        )
+                        Spacer(Modifier.height(12.dp))
+                        if (!TmdbClient.isConfigured()) Text("TMDB token সেট করা হয়নি।", color = Color(0xFFFF9A9A))
+                        if (searchLoading) CircularProgressIndicator(color = Violet)
+                        if (searchQuery.trim().length < 2) Text("কমপক্ষে ২টি অক্ষর লিখে সার্চ করো।", color = Muted)
+                        if (searchResults.isNotEmpty()) ContentRail("Search results", searchResults)
+                        if (searchQuery.trim().length >= 2 && !searchLoading && searchResults.isEmpty()) Text("কোনো ফলাফল পাওয়া যায়নি।", color = Muted)
                     }
                 }
                 Spacer(Modifier.height(20.dp))
