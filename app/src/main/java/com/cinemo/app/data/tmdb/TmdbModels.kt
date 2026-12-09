@@ -47,7 +47,8 @@ data class TmdbTvDetails(
     val poster_path: String? = null,
     val backdrop_path: String? = null,
     val first_air_date: String? = null,
-    val number_of_seasons: Int = 0,\n    val seasons: List<TmdbSeason> = emptyList(),
+    val number_of_seasons: Int = 0,
+    val seasons: List<TmdbSeason> = emptyList(),
     val genres: List<TmdbGenre> = emptyList(),
     val vote_average: Double = 0.0
 )
