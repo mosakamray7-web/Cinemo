@@ -31,7 +31,7 @@ object SourceRegistry {
                 "https://themoviebox.xyz/wefeed-h5api-bff"
             ),
             setOf("catalog", "search", "details", "episodes", "playback-resolution"),
-            SourceState.NEEDS_ENDPOINT_SCHEMA, "Known route fragments include /subject/filter, /subject/search, /subject/detail-rec, /subject/play and /detail."
+            SourceState.NEEDS_ENDPOINT_SCHEMA, "APK modules include MovieBoxApi, MovieBoxCatalogApi, MovieBoxDashApi, MovieBoxDirectApi and MovieBoxNoobApi. Known route fragments include /subject/filter, /subject/search, /subject/search-suggest, /subject/detail-rec, /subject/play, /ranking-list/content and /detail."
         ),
         ContentSource(
             "mlbd", "MLBD Catalog", emptyList(),
@@ -77,6 +77,16 @@ object SourceRegistry {
             "tmdb-stream", "TMDB Stream Resolver", emptyList(),
             setOf("stream-resolution", "track-metadata"),
             SourceState.NEEDS_ENDPOINT_SCHEMA, "Resolver class found; no reliable resolver host was recovered."
+        ),
+        ContentSource(
+            "rtally", "Rtally", emptyList(),
+            setOf("source-resolution"),
+            SourceState.NEEDS_ENDPOINT_SCHEMA, "Resolver class found in the APK; a reliable base URL and request schema were not recovered."
+        ),
+        ContentSource(
+            "ai-recommend", "AI Recommendations", emptyList(),
+            setOf("recommendations"),
+            SourceState.NEEDS_ENDPOINT_SCHEMA, "Recommendation API class found; no reliable host was recovered."
         ),
         ContentSource(
             "banglasub", "BanglaSub", listOf("https://px.talkoraai.com"),
