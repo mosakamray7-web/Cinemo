@@ -122,7 +122,7 @@ private fun CinemoPlayerScreen(initialUrl: String, onBack: () -> Unit) {
             modifier = Modifier.fillMaxWidth().weight(1f).background(Color.Black, RoundedCornerShape(12.dp)),
             factory = { viewContext ->
                 PlayerView(viewContext).apply {
-                    player = exoPlayer
+                    this.player = exoPlayer
                     useController = true
                     resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
                 }
