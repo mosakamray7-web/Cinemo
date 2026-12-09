@@ -136,18 +136,22 @@ fun CinemoApp() {
                         loadError?.let { Text(it, color = Color(0xFFFF9A9A), fontSize = 12.sp) }
                         ContentRail("Popular $selected", categoryItems)
                     }
-                    else -> {
-                        Text(selected, color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+                    "Profile" -> {
+                        Text("About Cinemo", color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+                        Spacer(Modifier.height(18.dp))
+                        Text("Cinemo · Your Entertainment Universe", color = Color.White, fontWeight = FontWeight.SemiBold)
+                        Spacer(Modifier.height(16.dp))
+                        Text("Credits", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                        Text("This product uses the TMDB API but is not endorsed or certified by TMDB.", color = Muted, fontSize = 12.sp)
                         Spacer(Modifier.height(8.dp))
-                        Text("Cinemo settings and account features will be added in a later milestone.", color = Muted)
+                        Text("TMDB logo attribution asset will be placed here before public release.", color = Muted, fontSize = 10.sp)
+                    }
+                    else -> {
+                        Text("Search", color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+                        Spacer(Modifier.height(8.dp))
+                        Text("Search across Movies, Series and Anime will be added next.", color = Muted)
                     }
                 }
-                Spacer(Modifier.height(20.dp))
-                Text(
-                    "This product uses the TMDB API but is not endorsed or certified by TMDB.",
-                    color = Muted,
-                    fontSize = 9.sp
-                )
                 Spacer(Modifier.height(20.dp))
             }
         }
