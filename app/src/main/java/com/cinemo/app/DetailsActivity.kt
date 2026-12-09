@@ -127,7 +127,7 @@ private fun TitleDetailsScreen(
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Button(onClick = {
                                 LibraryStore.addHistory(context, media)
-                                context.startActivity(Intent(context, PlayerActivity::class.java))
+                                context.startActivity(Intent(context, VixsrcPlayerActivity::class.java).apply {\n                                    putExtra(VixsrcPlayerActivity.EXTRA_ID, id)\n                                    putExtra(VixsrcPlayerActivity.EXTRA_TYPE, type)\n                                    putExtra(VixsrcPlayerActivity.EXTRA_SEASON, selectedSeason)\n                                    putExtra(VixsrcPlayerActivity.EXTRA_EPISODE, episodes.firstOrNull()?.episode_number ?: 1)\n                                })
                             }, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 7.dp)) {
                                 Icon(Icons.Default.PlayArrow, null); Text("Play", modifier = Modifier.padding(start = 4.dp))
                             }
@@ -179,7 +179,7 @@ private fun TitleDetailsScreen(
                     Row(
                         Modifier.fillMaxWidth().padding(vertical = 6.dp).background(Color(0xFF171A2B), RoundedCornerShape(13.dp)).clickable {
                             LibraryStore.addHistory(context, media)
-                            context.startActivity(Intent(context, PlayerActivity::class.java))
+                            context.startActivity(Intent(context, VixsrcPlayerActivity::class.java).apply {\n                                putExtra(VixsrcPlayerActivity.EXTRA_ID, id)\n                                putExtra(VixsrcPlayerActivity.EXTRA_TYPE, type)\n                                putExtra(VixsrcPlayerActivity.EXTRA_SEASON, selectedSeason)\n                                putExtra(VixsrcPlayerActivity.EXTRA_EPISODE, episode.episode_number)\n                            })
                         }.padding(10.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
