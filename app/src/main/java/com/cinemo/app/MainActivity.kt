@@ -6,6 +6,8 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -98,7 +100,7 @@ fun CinemoApp() {
                 }
             }
         ) { padding ->
-            Column(Modifier.fillMaxSize().background(Ink).padding(padding).padding(horizontal = 18.dp)) {
+            Column(Modifier.fillMaxSize().background(Ink).padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = 18.dp)) {
                 Row(
                     Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 18.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
