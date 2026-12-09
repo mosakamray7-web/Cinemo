@@ -11,6 +11,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items as gridItems
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -53,6 +57,10 @@ fun CinemoApp() {
     var series by remember { mutableStateOf<List<TmdbMedia>>(emptyList()) }
     var anime by remember { mutableStateOf<List<TmdbMedia>>(emptyList()) }
     var categoryItems by remember { mutableStateOf<List<TmdbMedia>>(emptyList()) }
+    var categoryPage by remember { mutableIntStateOf(1) }
+    var categoryTotalPages by remember { mutableIntStateOf(1) }
+    var loadingMore by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
     var watchlist by remember { mutableStateOf<List<TmdbMedia>>(emptyList()) }
     var history by remember { mutableStateOf<List<TmdbMedia>>(emptyList()) }
     var searchQuery by remember { mutableStateOf("") }
@@ -97,8 +105,8 @@ fun CinemoApp() {
                     series = repository.homeSeries().results
                     anime = repository.homeAnime()
                 }
-                "Movies" -> categoryItems = repository.movies().results
-                "Series" -> categoryItems = repository.series().results
+                "Movies" -> { val page = repository.movies(1); categoryItems = page.results; categoryPage = 1; categoryTotalPages = page.total_pages.coerceAtLeast(1) }
+                "Series" -> { val page = repository.series(1); categoryItems = page.results; categoryPage = 1; categoryTotalPages = page.total_pages.coerceAtLeast(1) }
                 "Anime" -> categoryItems = repository.animeSeries().results + repository.animeMovies().results
             }
         } catch (error: Exception) {
@@ -144,7 +152,7 @@ fun CinemoApp() {
                 }
             }
         ) { padding ->
-            Column(Modifier.fillMaxSize().background(Ink).padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = 18.dp)) {
+            Column(Modifier.fillMaxSize().background(Ink).padding(padding).padding(horizontal = 18.dp)) {
                 Row(
                     Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 18.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -157,6 +165,41 @@ fun CinemoApp() {
                     IconButton(onClick = { selected = "Search" }) { Icon(Icons.Default.Search, contentDescription = "Search", tint = Color.White) }
                 }
 
+                if (selected == "Movies" || selected == "Series") {
+                    Text(selected, color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.height(4.dp))
+                    Text("Scroll down to discover more.", color = Muted, fontSize = 12.sp)
+                    Spacer(Modifier.height(12.dp))
+                    if (loading && categoryItems.isEmpty()) {
+                        Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = accent) }
+                    } else {
+                        loadError?.let { Text(it, color = Color(0xFFFF9A9A), fontSize = 12.sp) }
+                        MovieSeriesGrid(
+                            items = categoryItems,
+                            loadingMore = loadingMore,
+                            accent = accent,
+                            onItemClick = { openDetails(it, if (selected == "Movies") "movie" else "tv") },
+                            onLoadMore = {
+                                if (!loadingMore && categoryPage < categoryTotalPages) {
+                                    scope.launch {
+                                        loadingMore = true
+                                        try {
+                                            val nextPage = categoryPage + 1
+                                            val page = if (selected == "Movies") repository.movies(nextPage) else repository.series(nextPage)
+                                            categoryItems = (categoryItems + page.results).distinctBy { it.id }
+                                            categoryPage = nextPage
+                                            categoryTotalPages = page.total_pages.coerceAtLeast(categoryTotalPages)
+                                        } catch (error: Exception) {
+                                            loadError = error.localizedMessage ?: "আরও কনটেন্ট লোড করা যায়নি।"
+                                        } finally { loadingMore = false }
+                                    }
+                                }
+                            },
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                } else {
+                    Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
                 when (selected) {
                     "Home" -> {
                         Text("Welcome back", color = Muted, fontSize = 13.sp)
@@ -169,14 +212,14 @@ fun CinemoApp() {
                         ContentRail("Popular Series", series, accent) { openDetails(it, "tv") }
                         ContentRail("Popular Anime", anime, accent) { openDetails(it, "tv") }
                     }
-                    "Movies", "Series", "Anime" -> {
+                    "Anime" -> {
                         Text(selected, color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Bold)
                         Spacer(Modifier.height(8.dp))
                         Text("Discover your next favourite.", color = Muted)
                         Spacer(Modifier.height(12.dp))
                         if (loading) CircularProgressIndicator(color = accent)
                         loadError?.let { Text(it, color = Color(0xFFFF9A9A), fontSize = 12.sp) }
-                        ContentRail("Popular " + selected, categoryItems, accent) { openDetails(it, if (selected == "Movies") "movie" else "tv") }
+                        ContentRail("Popular " + selected, categoryItems, accent) { openDetails(it, "tv") }
                     }
                     "Watchlist" -> {
                         Text("My Watchlist", color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Bold)
@@ -254,6 +297,56 @@ fun CinemoApp() {
                     }
                 }
                 Spacer(Modifier.height(20.dp))
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MovieSeriesGrid(
+    items: List<TmdbMedia>,
+    loadingMore: Boolean,
+    accent: Color,
+    onItemClick: (TmdbMedia) -> Unit,
+    onLoadMore: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val gridState = androidx.compose.foundation.lazy.grid.rememberLazyGridState()
+    val shouldLoadMore by remember {
+        derivedStateOf {
+            val lastVisible = gridState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
+            items.isNotEmpty() && lastVisible >= items.size - 4
+        }
+    }
+    LaunchedEffect(shouldLoadMore, items.size, loadingMore) {
+        if (shouldLoadMore && !loadingMore) onLoadMore()
+    }
+    LazyVerticalGrid(
+        columns = GridCells.Fixed(2),
+        state = gridState,
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+        contentPadding = PaddingValues(bottom = 20.dp)
+    ) {
+        gridItems(items, key = { it.id }) { media ->
+            Column(Modifier.fillMaxWidth().clickable { onItemClick(media) }) {
+                Box(Modifier.fillMaxWidth().aspectRatio(0.68f).background(Color(0xFF1B2035), RoundedCornerShape(13.dp)), contentAlignment = Alignment.Center) {
+                    AsyncImage(model = media.posterUrl, contentDescription = media.displayTitle, modifier = Modifier.fillMaxSize())
+                    if (media.posterUrl == null) Icon(Icons.Default.Movie, null, tint = Color(0xFF777F9F))
+                }
+                Spacer(Modifier.height(7.dp))
+                Text(media.displayTitle, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, lineHeight = 15.sp)
+                Text(media.year.ifBlank { " " }, color = Muted, fontSize = 10.sp)
+            }
+        }
+        if (loadingMore) {
+            item(span = { GridItemSpan(2) }) {
+                Box(Modifier.fillMaxWidth().padding(18.dp), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator(color = accent)
+                }
             }
         }
     }
