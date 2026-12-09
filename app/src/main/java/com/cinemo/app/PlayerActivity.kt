@@ -64,6 +64,7 @@ private fun CinemoPlayerScreen(initialUrl: String, onBack: () -> Unit) {
     var message by remember { mutableStateOf("Paste a stream URL to start playback.") }
     var isPlaying by remember { mutableStateOf(false) }
     val player = remember(context) { ExoPlayer.Builder(context).build() }
+    val exoPlayer = player
 
     DisposableEffect(player) {
         val listener = object : Player.Listener {
@@ -121,12 +122,12 @@ private fun CinemoPlayerScreen(initialUrl: String, onBack: () -> Unit) {
             modifier = Modifier.fillMaxWidth().weight(1f).background(Color.Black, RoundedCornerShape(12.dp)),
             factory = { viewContext ->
                 PlayerView(viewContext).apply {
-                    player = this@CinemoPlayerScreen.let { player }
+                    player = exoPlayer
                     useController = true
                     resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
                 }
             },
-            update = { it.player = player }
+            update = { it.player = exoPlayer }
         )
 
         Text(message, color = Color(0xFFB9BED0), fontSize = 11.sp)
