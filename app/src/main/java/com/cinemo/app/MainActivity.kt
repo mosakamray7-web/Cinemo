@@ -29,6 +29,8 @@ import coil.compose.AsyncImage
 import com.cinemo.app.data.tmdb.TmdbClient
 import com.cinemo.app.data.tmdb.TmdbMedia
 import com.cinemo.app.data.tmdb.TmdbRepository
+import com.cinemo.app.data.sources.SourceRegistry
+import com.cinemo.app.data.sources.SourceState
 
 private val Ink = Color(0xFF090B16)
 private val Violet = Color(0xFF8B5CF6)
@@ -166,6 +168,36 @@ fun CinemoApp() {
                         Text("This product uses the TMDB API but is not endorsed or certified by TMDB.", color = Muted, fontSize = 12.sp)
                         Spacer(Modifier.height(8.dp))
                         Text("TMDB logo attribution asset will be placed here before public release.", color = Muted, fontSize = 10.sp)
+                        Spacer(Modifier.height(24.dp))
+                        Text("CONTENT SOURCE STATUS", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                        Spacer(Modifier.height(6.dp))
+                        Text("Only verified services are enabled. Other providers remain disabled until their API format and usage permission are confirmed.", color = Muted, fontSize = 11.sp)
+                        Spacer(Modifier.height(12.dp))
+                        SourceRegistry.sources.forEach { source ->
+                            val status = when (source.state) {
+                                SourceState.METADATA_ONLY -> "Metadata ready"
+                                SourceState.READY_FOR_ADAPTER -> "Ready"
+                                SourceState.NEEDS_ENDPOINT_SCHEMA -> "Needs verification"
+                                SourceState.SUBTITLE_ONLY -> "Subtitle only"
+                            }
+                            val statusColor = when (source.state) {
+                                SourceState.METADATA_ONLY, SourceState.READY_FOR_ADAPTER -> Color(0xFF7DD3A7)
+                                SourceState.SUBTITLE_ONLY -> Color(0xFFF4C879)
+                                SourceState.NEEDS_ENDPOINT_SCHEMA -> Color(0xFFFFA0A0)
+                            }
+                            Column(
+                                Modifier.fillMaxWidth().padding(vertical = 5.dp)
+                                    .background(Color(0xFF171A2B), RoundedCornerShape(14.dp))
+                                    .padding(13.dp)
+                            ) {
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                    Text(source.label, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                                    Text(status, color = statusColor, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                }
+                                Spacer(Modifier.height(5.dp))
+                                Text(source.notes, color = Muted, fontSize = 10.sp, lineHeight = 15.sp)
+                            }
+                        }
                     }
                     "Search" -> {
                         Text("Search", color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Bold)
