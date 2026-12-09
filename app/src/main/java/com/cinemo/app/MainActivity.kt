@@ -1,6 +1,7 @@
 package com.cinemo.app
 
 import android.os.Bundle
+import android.content.Intent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
@@ -15,6 +16,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.text.KeyboardOptions
 import kotlinx.coroutines.delay
 import androidx.compose.runtime.*
@@ -56,6 +58,7 @@ fun CinemoApp() {
     var loading by remember { mutableStateOf(false) }
     var loadError by remember { mutableStateOf<String?>(null) }
     val repository = remember { TmdbRepository() }
+    val context = LocalContext.current
 
     LaunchedEffect(selected) {
         if (!TmdbClient.isConfigured()) {
@@ -142,7 +145,7 @@ fun CinemoApp() {
                     "Home" -> {
                         Text("Welcome back", color = Muted, fontSize = 13.sp)
                         Spacer(Modifier.height(12.dp))
-                        FeaturedBanner()
+                        FeaturedBanner(onPlayClick = { context.startActivity(Intent(context, PlayerActivity::class.java)) })
                         Spacer(Modifier.height(24.dp))
                         if (loading && movies.isEmpty()) CircularProgressIndicator(color = Violet)
                         loadError?.let { Text(it, color = Color(0xFFFF9A9A), fontSize = 12.sp) }
@@ -231,7 +234,7 @@ fun CinemoApp() {
 }
 
 @Composable
-private fun FeaturedBanner() {
+private fun FeaturedBanner(onPlayClick: () -> Unit) {
     Box(
         Modifier.fillMaxWidth().height(205.dp)
             .background(Brush.linearGradient(listOf(Color(0xFF433078), Color(0xFF171A2B), Color(0xFF222B4B))), RoundedCornerShape(24.dp))
@@ -244,11 +247,11 @@ private fun FeaturedBanner() {
             Text("Stories that stay\nwith you.", color = Color.White, fontSize = 27.sp, lineHeight = 31.sp, fontWeight = FontWeight.ExtraBold)
             Spacer(Modifier.height(12.dp))
             Row(
-                Modifier.background(Violet, RoundedCornerShape(30.dp)).clickable { }.padding(horizontal = 16.dp, vertical = 9.dp),
+                Modifier.background(Violet, RoundedCornerShape(30.dp)).clickable { onPlayClick() }.padding(horizontal = 16.dp, vertical = 9.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Icon(Icons.Default.PlayArrow, contentDescription = null, tint = Color.White)
-                Text("Explore now", color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+                Text("Open Player", color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
             }
         }
     }
