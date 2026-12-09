@@ -13,4 +13,6 @@ class TmdbRepository(private val api: TmdbService = TmdbClient.service) {
     suspend fun searchSeries(query: String) = api.searchSeries(query)
     suspend fun movieDetails(id: Int) = api.movieDetails(id)
     suspend fun seriesDetails(id: Int) = api.seriesDetails(id)
+    suspend fun seasons(id: Int): List<TmdbSeason> = api.seriesDetails(id).seasons
+    suspend fun seasonEpisodes(id: Int, seasonNumber: Int) = api.seasonEpisodes(id, seasonNumber)
 }
