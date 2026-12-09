@@ -24,8 +24,8 @@ data class TmdbMedia(
 ) {
     val displayTitle: String get() = title ?: name ?: original_title ?: original_name ?: "Untitled"
     val year: String get() = (release_date ?: first_air_date ?: "").take(4)
-    val posterUrl: String? get() = poster_path?.let { "https://image.tmdb.org/t/p/w500$it" }
-    val backdropUrl: String? get() = backdrop_path?.let { "https://image.tmdb.org/t/p/w1280$it" }
+    val posterUrl: String? get() = poster_path?.let { "https://image.tmdb.org/t/p/w500" + it }
+    val backdropUrl: String? get() = backdrop_path?.let { "https://image.tmdb.org/t/p/w1280" + it }
 }
 
 data class TmdbMovieDetails(
@@ -47,9 +47,20 @@ data class TmdbTvDetails(
     val poster_path: String? = null,
     val backdrop_path: String? = null,
     val first_air_date: String? = null,
-    val number_of_seasons: Int = 0,
+    val number_of_seasons: Int = 0,\n    val seasons: List<TmdbSeason> = emptyList(),
     val genres: List<TmdbGenre> = emptyList(),
     val vote_average: Double = 0.0
 )
 
 data class TmdbGenre(val id: Int = 0, val name: String = "")
+data class TmdbSeason(val id: Int = 0, val name: String = "", val season_number: Int = 0, val episode_count: Int = 0)
+data class TmdbSeasonPage(val id: Int = 0, val name: String = "", val episodes: List<TmdbEpisode> = emptyList())
+data class TmdbEpisode(
+    val id: Int = 0,
+    val name: String = "",
+    val overview: String? = null,
+    val episode_number: Int = 0,
+    val air_date: String? = null,
+    val still_path: String? = null,
+    val runtime: Int? = null
+)
