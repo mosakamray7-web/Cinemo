@@ -61,7 +61,7 @@ fun CinemoApp() {
                 "Home" -> {
                     movies = repository.homeMovies().results
                     series = repository.homeSeries().results
-                    anime = repository.homeAnime().results
+                    anime = repository.homeAnime()
                 }
                 "Movies" -> categoryItems = repository.movies().results
                 "Series" -> categoryItems = repository.series().results
